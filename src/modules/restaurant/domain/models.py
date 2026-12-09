@@ -55,3 +55,22 @@ class Producto:
 
     def cambiar_disponibilidad(self, disponible: bool):
         self.disponible = disponible
+
+class Plato:
+    """Entidad pura de dominio: un producto del menú de un restaurante."""
+    nombre: str
+    precio: Decimal
+    categoria: str
+    restaurant_id: int
+    descripcion: Optional[str] = None
+    disponible: bool = True
+    producto_id: Optional[int] = None
+
+    def __post_init__(self):
+        if self.precio is None or Decimal(self.precio) < 0:
+            raise DatosInvalidosException("El precio del producto no puede ser negativo.")
+        if not self.categoria or not self.categoria.strip():
+            raise DatosInvalidosException("La categoría del producto es obligatoria.")
+
+    def cambiar_disponibilidad(self, disponible: bool):
+        self.disponible = disponible
