@@ -15,3 +15,4 @@ class Usuario:
         if len(nueva_contrasenia) < 6:
             raise ValueError("La contraseña debe tener al menos 6 caracteres.")
         self.contrasenia = nueva_contrasenia
+        
