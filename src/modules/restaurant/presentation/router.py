@@ -15,9 +15,21 @@ from src.modules.restaurant.infrastructure.repository_impl import (
     ProductoRepositorySqlAlchemy,
     RestauranteRepositorySqlAlchemy,
 )
-from src.modules.restaurant.presentation.schemas import ProductoResponse, RestauranteResponse
+from src.modules.restaurant.presentation.schemas import (
+    DisponibilidadRequest,
+    ErrorResponse,
+    ProductoResponse,
+    RestauranteResponse,
+)
 
-router = APIRouter()
+# Documenta en Swagger los errores de negocio que puede devolver cualquier endpoint del catálogo
+router = APIRouter(
+    responses={
+        400: {"model": ErrorResponse, "description": "Datos inválidos"},
+        404: {"model": ErrorResponse, "description": "Restaurante o plato inexistente"},
+        409: {"model": ErrorResponse, "description": "Operación no permitida"},
+    }
+)
 
 
 def get_restaurant_service(db: Session = Depends(get_db)) -> RestaurantService:
@@ -125,6 +137,25 @@ def actualizar_producto(
 ):
     try:
         return service.actualizar_producto(producto_id, data)
+    except DomainException as e:
+        raise _a_http(e)
+
+
+@router.patch("/productos/{producto_id}/disponibilidad", response_model=ProductoResponse)
+def cambiar_disponibilidad(
+    producto_id: int, data: DisponibilidadRequest, service: RestaurantService = Depends(get_restaurant_service)
+):
+    """Publica o retira un plato del menú sin tener que reenviar todos sus datos."""
+    try:
+        actual = service.obtener_producto(producto_id)
+        cambios = ProductoDTO(
+            nombre=actual.nombre,
+            descripcion=actual.descripcion,
+            precio=actual.precio,
+            categoria=actual.categoria,
+            disponible=data.disponible,
+        )
+        return service.actualizar_producto(producto_id, cambios)
     except DomainException as e:
         raise _a_http(e)
 

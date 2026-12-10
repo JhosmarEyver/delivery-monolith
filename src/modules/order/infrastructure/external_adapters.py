@@ -20,6 +20,7 @@ from src.modules.auth.infrastructure.repository_impl import AuthRepositorySqlAlc
 # Módulo restaurant
 from src.modules.restaurant.application.services import RestaurantService
 from src.modules.restaurant.domain.exceptions import (
+    DatosInvalidosException as CatalogoDatosInvalidos,
     ProductoNoEncontradoException,
     RestauranteNoEncontradoException,
 )
@@ -55,6 +56,10 @@ class CatalogoRestaurantAdapter(ICatalogoGateway):
         try:
             p = self._service.obtener_producto(producto_id)
         except ProductoNoEncontradoException:
+            return None
+        except CatalogoDatosInvalidos:
+            # Un plato guardado con datos que ya no cumplen las reglas del catálogo
+            # (p. ej. precio 0) no se puede vender: para order es como si no existiera.
             return None
         return ProductoInfo(
             producto_id=p.producto_id,

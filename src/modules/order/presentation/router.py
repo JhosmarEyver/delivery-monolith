@@ -22,9 +22,16 @@ from src.modules.order.infrastructure.external_adapters import (
     UsuarioAuthAdapter,
 )
 from src.modules.order.infrastructure.repository_impl import PedidoRepositorySqlAlchemy
-from src.modules.order.presentation.schemas import PedidoResponse
+from src.modules.order.presentation.schemas import ErrorResponse, PedidoResponse
 
-router = APIRouter()
+# Documenta en Swagger los errores de negocio que puede devolver cualquier endpoint de pedidos
+router = APIRouter(
+    responses={
+        400: {"model": ErrorResponse, "description": "Datos inválidos (pedido vacío, cantidades, referencias)"},
+        404: {"model": ErrorResponse, "description": "Pedido inexistente"},
+        409: {"model": ErrorResponse, "description": "Restaurante cerrado, plato no disponible o transición no permitida"},
+    }
+)
 
 
 def get_order_service(db: Session = Depends(get_db)) -> OrderService:
@@ -55,6 +62,7 @@ def order_health():
 
 @router.post("/", response_model=PedidoResponse, status_code=status.HTTP_201_CREATED)
 def crear_pedido(data: PedidoCrearDTO, service: OrderService = Depends(get_order_service)):
+    """Crea un pedido. El precio de cada plato y el total los calcula el servidor desde el catálogo."""
     try:
         return service.crear_pedido(data)
     except DomainException as e:

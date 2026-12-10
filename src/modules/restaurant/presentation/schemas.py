@@ -17,6 +17,16 @@ class RestauranteResponse(BaseModel):
     estado: str
 
 
+class ErrorResponse(BaseModel):
+    """Formato de los errores que devuelve la API (400, 404, 409)."""
+    detail: str
+
+
+class DisponibilidadRequest(BaseModel):
+    """Cuerpo para marcar un plato como disponible / no disponible."""
+    disponible: bool
+
+
 class ProductoResponse(BaseModel):
     producto_id: int
     nombre: str

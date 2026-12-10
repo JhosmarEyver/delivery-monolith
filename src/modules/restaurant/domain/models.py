@@ -23,6 +23,8 @@ class Restaurante:
     def __post_init__(self):
         if not self.nombre or not self.nombre.strip():
             raise DatosInvalidosException("El nombre del restaurante es obligatorio.")
+        if not self.direccion or not self.direccion.strip():
+            raise DatosInvalidosException("La dirección del restaurante es obligatoria.")
         if self.estado not in ESTADOS_RESTAURANTE:
             raise DatosInvalidosException(f"Estado inválido: {self.estado}. Use {ESTADOS_RESTAURANTE}.")
 
@@ -48,29 +50,18 @@ class Producto:
     producto_id: Optional[int] = None
 
     def __post_init__(self):
-        if self.precio is None or Decimal(self.precio) < 0:
-            raise DatosInvalidosException("El precio del producto no puede ser negativo.")
+        if not self.nombre or not self.nombre.strip():
+            raise DatosInvalidosException("El nombre del plato es obligatorio.")
+        # Regla de precio: todo plato publicado debe tener un precio positivo
+        if self.precio is None or Decimal(self.precio) <= 0:
+            raise DatosInvalidosException("El precio del plato debe ser mayor a 0.")
         if not self.categoria or not self.categoria.strip():
             raise DatosInvalidosException("La categoría del producto es obligatoria.")
 
     def cambiar_disponibilidad(self, disponible: bool):
         self.disponible = disponible
 
-class Plato:
-    """Entidad pura de dominio: un producto del menú de un restaurante."""
-    nombre: str
-    precio: Decimal
-    categoria: str
-    restaurant_id: int
-    descripcion: Optional[str] = None
-    disponible: bool = True
-    producto_id: Optional[int] = None
 
-    def __post_init__(self):
-        if self.precio is None or Decimal(self.precio) < 0:
-            raise DatosInvalidosException("El precio del producto no puede ser negativo.")
-        if not self.categoria or not self.categoria.strip():
-            raise DatosInvalidosException("La categoría del producto es obligatoria.")
-
-    def cambiar_disponibilidad(self, disponible: bool):
-        self.disponible = disponible
+# En el lenguaje del negocio un producto del menú es un "Plato".
+# Se usa un alias para no duplicar la entidad (la tabla sigue siendo "producto").
+Plato = Producto

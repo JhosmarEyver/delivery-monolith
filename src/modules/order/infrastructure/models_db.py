@@ -5,13 +5,23 @@
 Modelos ORM de las tablas pedido y detalle_pedido.
 '''
 
-from sqlalchemy import Column, Integer, String, Boolean, Numeric, DateTime, Text, ForeignKey, func
+from sqlalchemy import (
+    Boolean, CheckConstraint, Column, DateTime, ForeignKey, Integer, Numeric, String, Text, func,
+)
 from sqlalchemy.orm import relationship
 from src.core.database import Base
 
 
 class PedidoModel(Base):
     __tablename__ = "pedido"
+    # Las mismas reglas que init.sql, para que una base creada desde el ORM sea igual de estricta
+    __table_args__ = (
+        CheckConstraint(
+            "estado IN ('Pendiente', 'En_Preparacion', 'En_Camino', 'Entregado', 'Cancelado')",
+            name="ck_pedido_estado",
+        ),
+        CheckConstraint("sum_total >= 0", name="ck_pedido_total_no_negativo"),
+    )
 
     pedido_id = Column(Integer, primary_key=True, index=True)
     fecha_hora = Column(DateTime, nullable=False, server_default=func.now())
@@ -45,6 +55,10 @@ class PedidoModel(Base):
 
 class DetallePedidoModel(Base):
     __tablename__ = "detalle_pedido"
+    __table_args__ = (
+        CheckConstraint("cantidad > 0", name="ck_detalle_cantidad_positiva"),
+        CheckConstraint("subtotal >= 0", name="ck_detalle_subtotal_no_negativo"),
+    )
 
     detalle_pedido_id = Column(Integer, primary_key=True, index=True)
     cantidad = Column(Integer, nullable=False)

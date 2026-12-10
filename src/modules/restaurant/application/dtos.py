@@ -18,7 +18,7 @@ class RestauranteDTO(BaseModel):
 class ProductoDTO(BaseModel):
     nombre: str = Field(min_length=1, max_length=128)
     descripcion: Optional[str] = None
-    precio: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
+    precio: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     disponible: bool = True
     categoria: str = Field(min_length=1, max_length=64)
 

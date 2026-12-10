@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 from src.modules.order.application.dtos import PedidoCrearDTO
 from src.modules.order.domain.exceptions import (
@@ -46,22 +46,30 @@ class OrderService:
         # 3. Cada producto debe existir, pertenecer al restaurante y estar disponible.
         #    El precio se toma del catálogo (nunca del cliente).
         detalles = []
-        for item in data.items:
-            producto = self.catalogo.obtener_producto(item.producto_id)
+        for producto_id, cantidad in self._agrupar_items(data).items():
+            producto = self.catalogo.obtener_producto(producto_id)
             if not producto or producto.restaurant_id != data.restaurant_id:
                 raise ReferenciaInvalidaException(
-                    f"El producto {item.producto_id} no existe en el restaurante {data.restaurant_id}."
+                    f"El producto {producto_id} no existe en el restaurante {data.restaurant_id}."
                 )
             if not producto.disponible:
                 raise OperacionNoPermitidaException(f"El producto '{producto.nombre}' no está disponible.")
             detalles.append(
-                DetallePedido(producto_id=producto.producto_id, cantidad=item.cantidad,
+                DetallePedido(producto_id=producto.producto_id, cantidad=cantidad,
                               precio_unitario=producto.precio)
             )
 
         # 4. El agregado calcula subtotales y total
         pedido = Pedido.crear(data.usuario_id, data.restaurant_id, detalles, data.notas_cliente)
         return self.pedidos.guardar(pedido)
+
+    @staticmethod
+    def _agrupar_items(data: PedidoCrearDTO) -> Dict[int, int]:
+        """Si el cliente envía el mismo producto varias veces, se suma en una sola línea."""
+        cantidades: Dict[int, int] = {}
+        for item in data.items:
+            cantidades[item.producto_id] = cantidades.get(item.producto_id, 0) + item.cantidad
+        return cantidades
 
     def obtener_pedido(self, pedido_id: int) -> Pedido:
         pedido = self.pedidos.obtener_por_id(pedido_id)
