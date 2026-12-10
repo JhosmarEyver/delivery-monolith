@@ -107,6 +107,10 @@ class ProductoRepositorySqlAlchemy(IProductoRepository):
         return [self._to_domain(m) for m in query.order_by(ProductoModel.producto_id).all()]
 
     def guardar(self, producto: Producto) -> Producto:
+        # Un plato siempre pertenece a un restaurante existente (evita un error de FK poco claro)
+        if not self.db.get(RestauranteModel, producto.restaurant_id):
+            raise RestauranteNoEncontradoException(f"No existe el restaurante {producto.restaurant_id}.")
+
         if producto.producto_id:
             model = self.db.get(ProductoModel, producto.producto_id)
             if not model:
