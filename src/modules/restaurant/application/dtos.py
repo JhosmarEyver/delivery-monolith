@@ -21,3 +21,5 @@ class ProductoDTO(BaseModel):
     precio: Decimal = Field(ge=0, max_digits=10, decimal_places=2)
     disponible: bool = True
     categoria: str = Field(min_length=1, max_length=64)
+
+# implementando casos de uso y DTOs del restaurante
