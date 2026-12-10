@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from datetime import datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import List, Optional
 
 from src.modules.order.domain.exceptions import (
@@ -22,6 +22,13 @@ TRANSICIONES = {
     "Cancelado": (),
 }
 
+CENTAVOS = Decimal("0.01")
+
+
+def redondear(monto: Decimal) -> Decimal:
+    """Los importes del pedido se guardan con 2 decimales (NUMERIC(10, 2) en la base)."""
+    return Decimal(monto).quantize(CENTAVOS, rounding=ROUND_HALF_UP)
+
 
 @dataclass
 class DetallePedido:
@@ -36,7 +43,9 @@ class DetallePedido:
     def __post_init__(self):
         if self.cantidad <= 0:
             raise DatosInvalidosException("La cantidad de cada producto debe ser mayor a 0.")
-        self.subtotal = Decimal(self.precio_unitario) * self.cantidad
+        if self.precio_unitario is None or Decimal(self.precio_unitario) <= 0:
+            raise DatosInvalidosException("El precio unitario de cada producto debe ser mayor a 0.")
+        self.subtotal = redondear(Decimal(self.precio_unitario) * self.cantidad)
 
 
 @dataclass
@@ -59,6 +68,9 @@ class Pedido:
               notas_cliente: Optional[str] = None) -> "Pedido":
         if not detalles:
             raise DatosInvalidosException("El pedido debe tener al menos un producto.")
+        productos = [d.producto_id for d in detalles]
+        if len(productos) != len(set(productos)):
+            raise DatosInvalidosException("Cada producto debe aparecer una sola vez en el pedido.")
         pedido = cls(
             usuario_id=usuario_id,
             restaurant_id=restaurant_id,
@@ -70,7 +82,7 @@ class Pedido:
         return pedido
 
     def calcular_total(self) -> Decimal:
-        self.sum_total = sum((d.subtotal for d in self.detalles), Decimal("0.00"))
+        self.sum_total = redondear(sum((d.subtotal for d in self.detalles), Decimal("0.00")))
         return self.sum_total
 
     def cambiar_estado(self, nuevo_estado: str):
